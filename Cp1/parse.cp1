@@ -918,135 +918,32 @@ parse-comment(r'rdr, w'wtr, ending'char, in-data'ref) {
 }
 input-path'char[] @real-name(input_path)
 char-escape-value(c'char)'i32
-struct 'include-path[len'u32, str'char[256]]
-include-path-v'include-path[]
-include-path-cap'u8
-include-path-c'u8
-// lock-path:char[]
-// parser-at-exit()
-write-cp1(input-path-len'u32, text-data'ref, text-size'usz, bin-data'ref, bin-size'usz)'bool
-file-mtime(path'char[])'u64
-file-should-parse(path'char[], path-len'u32, mtime'u64)'bool
-main(arg-c'cint, arg-v'char[][])'cint @main {
-   // C1.stdout{"hello world " arg-c:u32 " " arg-v[0] " " arg-v[1] "\n"}
-   if false {
-      // preprocess-def("", 0)
-      export()
-   }
-   .include-path-cap = 8
-   'c.malloc-arr(.include-path-v, .include-path-cap)
+parse-file(path'char[], cache-path'char[])'cint @process @real-name(cp1_parse_file) {
+   if false { export() }
    quick-alloc-init()
-   // loop i' = 1; i < arg-c {
-   //    arg! = arg-v[i++]
-   //    if arg[0] == ''- {
-   //       if arg[1] == ''I {
-   //          arg = arg-v[i++]
-   //          if arg == null {
-   //             C1.stdout{arg-v[0] ": Error, '-I' must be followed by a path to a directory"}
-   //             "goto usage;"
-   //          }
-   //          arg-len! = C.strlen(arg)
-   //          if arg[arg-len - 1] != ''/ {
-   //             arg[arg-len++] = ''/
-   //          }
-   //          j! = .include-path-c++
-   //          if .include-path-cap < .include-path-c {
-   //             .include-path-cap = grow(.include-path-c)
-   //             C.realloc-arr(.include-path-v, .include-path-cap)
-   //          }
-   //          inc:IncludePath
-   //          quick-alloc-plus(inc, arg-len)
-   //          C.memcpy(inc.str, arg, arg-len)
-   //          inc.len = arg-len
-   //          .include-path-v[j] = inc
-   //       }
-   //    } else {
-   //       if .input-path != null {
-   //          C1.stdout{arg-v[0] ": Error, there should be only one file path\n"}
-   //          "goto usage;"
-   //       }
-   //       .input-path = arg
-   //    }
-   // }
-   // if .input-path == null {
-   //    "usage:"
-   //    C1.stdout{
-   //      "Usage: " arg-v[0] " [file.cp1]\n"
-   //    '= Options:
-   //    '=   -I [directory]     Adds [directory] to the search path
-   //    }
-   //    return 1
-   // }
-   if arg-c != 3 {
-      "usage:"
-      'c1.stdout{
-         "Usage: " arg-v[0] " input.cp1 output.cp1-b\n"
-      }
-      return 1
-   }
    .decl-include = #nil
    .id-map.init()
    .include-map.init()
    .at-map.init()
    .func-main = #nil
-   .input-path = arg-v[1]
-   // C1.stdout{"reading " .input-path ''\n}
+   .input-path = path
    in-data'u8[]
    in-data = read-file(.input-path, 1, 2, 0, in-size?)
-   // input-path-len! = C.strlen(.input-path)
-   // mtime! = file-mtime(.input-path)
    if in-data == null {
       'c1.stdout{"Cannot open file for reading: " .input-path ''\n}
-      'c.exit(#failure)
+      return 1
    }
-   // in-data[0] = ''\n
-   // in-data = &in-data[1]
-   lock-path' = arg-v[2]
-   lock-path-len' = 'c.strlen(lock-path)
-   ok' = false
-   if (lock-path-len > 6) && (lock-path[lock-path-len - 6] == ''.) && (lock-path[lock-path-len - 5] == ''c) && (lock-path[lock-path-len - 4] == ''p) && (lock-path[lock-path-len - 3] == ''1) && (lock-path[lock-path-len - 2] == ''-) {
-      if lock-path[lock-path-len - 1] == ''h {
-         lock-path[lock-path-len - 1] = ''b
-         ok = true
-      } elif lock-path[lock-path-len - 1] == ''b {
-         ok = true
-      }
-   }
-   if !ok {
+   // Always produce both caches. Keep the caller's requested suffix intact.
+   lock-path-len' = 'c.strlen(cache-path)
+   if (lock-path-len <= 6) || (&&,
+      'c.memcmp(&cache-path[lock-path-len - 6], ".cp1-b", 6) != 0,
+      'c.memcmp(&cache-path[lock-path-len - 6], ".cp1-h", 6) != 0) {
       'c1.stdout{"Error, output file must either end with .cp1-b or .cp1-h\n"}
-      "goto usage;"
+      return 1
    }
-   // .lock-path = lock-path
-   // if true {
-   //    if !C.Fd.open(fd!!, lock-path, #create | #excl) {
-   //       // Can:T create output file
-   //       Sys.stat(lock-path, out-stat!)
-   //       in-fd.stat(in-stat!)
-   //       skip'
-   //       "#ifdef __APPLE__"
-   //          skip = (||, out-stat.mtimespec.sec > in-stat.mtimespec.sec, (&&, out-stat.mtimespec.sec == in-stat.mtimespec.sec, out-stat.mtimespec.nsec > in-stat.mtimespec.nsec))
-   //       "#elif defined(__unix__)"
-   //          skip = (||, out-stat.mtim.sec > in-stat.mtim.sec, (&&, out-stat.mtim.sec == in-stat.mtim.sec, out-stat.mtim.nsec > in-stat.mtim.nsec))
-   //       "#endif"
-   //       if skip {
-   //          // Skip parsing
-   //          C1.stdout{"Skipping parsing of " .input-path " because the output file is newer than the input file\n"}
-   //          return 0
-   //       }
-   //    } else {
-   //       // We created the output file, make sure to unlink it when
-   //       // the parser gets parsing error
-   //       parser-at-exit()
-   //    }
-   //    fd.close()
-   // }
-
-   // if (&&, in-data[in-size - 2] == ''\r, in-data[in-size - 1] == ''\n) {
-   //    C1.stdout{
-   //    "Error reading file '" .input-path "' because it uses Windows-style line endings\n"
-   //    "Please convert the line endings to Unix-style line endings\n"}
-   //    C.exit(#failure)
-   // }
+   lock-path'char[] = quick-alloc(lock-path-len + 1)
+   'c.memcpy(lock-path, cache-path, lock-path-len + 1)
+   lock-path[lock-path-len - 1] = ''b
    new-data' = preprocess(.input-path, &in-data[1], in-size)
    'c.free(in-data)
    in-data = new-data
@@ -1526,13 +1423,7 @@ main(arg-c'cint, arg-v'char[][])'cint @main {
    write-import(w, false)
    write-template-code(w, false)
 
-   // if write-cp1(input-path-len, in-data, in-size, w-begin.ref, w.pos - w-begin.pos) { return 0 }
-   // else { return 1 }
-   
-   // out-path:char[] = C.malloc(C.strlen(lock-path) + 4 + 1)
-   // C.sprintf(out-path, "%s.tmp", lock-path)
-   // out-path-len! = C.strlen(out-path)
-   tmp-path'char[256 + 16 + 10]
+   tmp-path'char[] = quick-alloc(lock-path-len + 16)
    'c1.sprintf(tmp-path, f?).f{lock-path ''- 'x.getpid()}
    if !write-file(tmp-path, w-begin.ref, w.pos - w-begin.pos) {
       'c1.stdout{"Cannot open file for writing: " tmp-path ''\n}
@@ -1588,24 +1479,6 @@ main(arg-c'cint, arg-v'char[][])'cint @main {
    "#endif"
    'c.rename(tmp-path, lock-path)
 
-   .id-c = 0
-   .id-in-header-c = 0
-   .include-c = 0
-   .at-c = 'at(0)
-   .at-in-header-c = 0
-   .at-alias-c = 'alias(0)
-   .cvar-c = 'cvar(0)
-   .gvar-c = 'gvar(0)
-   .enum-c = 'enum(0)
-   .str-c = 0
-   .expr-c = 0
-   .struct-c = 'struct(0)
-   .func-c = 'func(0)
-   .import-c = 0
-   .template-inst-c = 'template-inst(0)
-   .template-code-c = 'template-code(0)
    return 0
 }
- 
-
 }

@@ -37,16 +37,17 @@ ninja -f build-tcc.ninja # to build using TCC
 ninja -f build-clang.ninja # to build using Clang
 ninja -f build-gcc.ninja # to build using GCC
 ```
-## Embedded metaprograms
+## Embedded parser and metaprograms
 
-`cp1-compile` runs native `meta` templates using CM1 and `meta ... @js`
-templates using QuickJS in the compiler process. Both engines are linked
-into the compiler. The separate `cp1-parse` executable still parses CP1
-source files. Generated templates and their results remain in `cp1-tmp/`.
+`cp1-compile` parses CP1 files and evaluates templates in the same process.
+It uses CM1 for native `meta` templates and QuickJS for `meta ... @js`.
+You can run the compiler without installing `cp1-parse`, CM1 or QuickJS
+executables. Keep the `include/` directory for programs that use the standard
+library. Parsed files and generated templates are cached under `cp1-tmp/`.
 
 Run `sh tests/meta.sh` after a Make build or `sh tests/meta.sh out/cp1-compile`
-after a Ninja build. The tests use a temporary installation without any
-meta helper executables.
+after a Ninja build. The tests use a temporary installation with no helper
+executables.
 
 The optional `ninja -f build-clang.ninja out/cp1-compile-cm1` target uses the
 `cm1` command at build time to compile CP1 itself to bytecode. See

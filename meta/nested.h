@@ -18,7 +18,11 @@ static const struct {
 #undef CP1_GLOBAL
 };
 
-int cp1_compile_meta(char *bin, char *path, char *c_path) {
+int cp1_compile_meta(char *path, char *c_path) {
+   // Preserve the outer installation root for the inner include search.
+   char bin[sizeof(_Tcp1_Ginclude_dir) + sizeof("/bin/cp1-compile")];
+   memcpy(bin, _Tcp1_Ginclude_dir, _Tcp1_Ginclude_dir_len);
+   strcpy(bin + _Tcp1_Ginclude_dir_len, "/bin/cp1-compile");
    size_t total = 0;
    for (size_t i = 0; i < sizeof(cp1_globals)/sizeof(*cp1_globals); i++)
       total += cp1_globals[i].size;
@@ -37,11 +41,7 @@ int cp1_compile_meta(char *bin, char *path, char *c_path) {
    char *args[] = {bin, "-c", c_path, path, NULL};
    int status = _Tcp1_Fmain_2(4, args);
    cp1_blocks = parent;
-   while (blocks) {
-      struct cp1_block *next = blocks->next;
-      free(blocks);
-      blocks = next;
-   }
+   cp1_release_blocks(blocks);
    p = saved;
    for (size_t i = 0; i < sizeof(cp1_globals)/sizeof(*cp1_globals); i++) {
       memcpy(cp1_globals[i].address, p, cp1_globals[i].size);

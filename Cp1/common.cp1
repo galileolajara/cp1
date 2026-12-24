@@ -196,7 +196,7 @@ meta #build-common-codes {
 #  }
          item-c'u8,
 #  if !.compile {
-         item-cap'u8,
+         item-cap'u16,
 #  }
          item-v'expr-math-item.[],
       ]
@@ -218,7 +218,7 @@ meta #build-common-codes {
 #  }
          item-c'u8,
 #  if !.compile {
-         item-cap'u8,
+         item-cap'u16,
 #  }
          item-v'expr-bools-item.[],
       ]

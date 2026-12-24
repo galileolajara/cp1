@@ -1,5 +1,9 @@
 include build-qjs.ninja
 
+rule parser-symbols
+ command = awk -f parser.awk $in > $out
+build out/parser.h: parser-symbols parse.cp1.c num.c hashtable.c | parser.awk
+
 rule globals
  command = awk -f meta/globals.awk $in > $out
 build out/globals.h: globals compile.cp1.c | meta/globals.awk

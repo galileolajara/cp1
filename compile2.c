@@ -51,13 +51,6 @@ void _Tcp1_Fwrite_char_1(char c) {
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
-#ifndef _WIN32
-#include <spawn.h>
-#include <signal.h>
-#include <fcntl.h>
-#include <sys/wait.h>
-extern char **environ;
-#endif
 extern char _Tcp1_Ginclude_dir[];
 extern uint16_t _Tcp1_Ginclude_dir_len;
 extern char** _Tcp1_Ginclude_path_v;
@@ -67,7 +60,6 @@ extern uint8_t _Tcp1_Ginclude_path_c;
 static struct compiler_files {
    char cp1_tmp[1024];
    char cp1_tmp_js[1024];
-   char parser_path[4096 + 16];
    FILE *fdeps;
 } files;
 #include <sys/stat.h>
@@ -118,13 +110,6 @@ void _Tcp1_Fc_init_1(uint32_t js_crc32c) {
    mkdir(files.cp1_tmp_js, 0755);
    #endif
    files.cp1_tmp_js[cp1_tmp_len - 1] = '/';
-
-   memcpy(files.parser_path, _Tcp1_Ginclude_dir, _Tcp1_Ginclude_dir_len);
-   #ifdef CP1_NEW
-   memcpy(files.parser_path + _Tcp1_Ginclude_dir_len, "/out/cp1-parse", 15);
-   #else
-   memcpy(files.parser_path + _Tcp1_Ginclude_dir_len, "/bin/cp1-parse", 15);
-   #endif
 }
 bool _Tcp1_Fwrite_file_3(char* _Lpath_0, void* _Ldata_1, size_t _Lsize_2);
 void _Tcp1_Fread_4(char* _Lin_path_cp1_0, uint16_t _Lin_path_cp1_len_1, bool strdup, bool require);
@@ -209,9 +194,9 @@ void create_folders_recursively(const char *file_path) {
         token = strtok(NULL, "/");
     }
 }
-#include "system2.h"
+int cp1_parse(const char *path, const char *cache_path);
 int cp1_qjs(char *path, const char *source, size_t len);
-int cp1_compile_meta(char *bin, char *path, char *c_path);
+int cp1_compile_meta(char *path, char *c_path);
 int cp1_cm1(char *path, const char *result);
 
 static void publish(const char *tmp, const char *path) {
@@ -258,11 +243,9 @@ void _Tcp1_Fmeta_end_3(char *data, uint32_t len, bool require) {
    snprintf(tmp, sizeof(tmp), "%s.cp1-%u", files.cp1_tmp_js, (unsigned)getpid());
    snprintf(result, sizeof(result), "%s.cp1", files.cp1_tmp_js);
 
-   // The parser has the same installation root as the compiler. Use its
-   // absolute path for argv[0] so the inner invocation needs no PATH lookup.
    struct compiler_files parent = files;
    memset(&files, 0, sizeof(files));
-   int status = cp1_compile_meta(parent.parser_path, parent.cp1_tmp_js, c_path);
+   int status = cp1_compile_meta(parent.cp1_tmp_js, c_path);
    files = parent;
    if (!status) status = cp1_cm1(c_path, tmp);
    unlink(c_path);
@@ -383,28 +366,6 @@ char* _Tcp1_Freq_parse_3(const char* path, uint8_t path_len, bool require) {
 #endif
    }
    create_folders_recursively(tmp);
-   #ifdef _WIN32
-   char command[sizeof(files.parser_path) + 4096 + sizeof(files.cp1_tmp) + 16];
-   snprintf(command, sizeof(command), "\"%s\" \"%s\" \"%s\"", files.parser_path, fullpath, tmp);
-   // printf("command: %s\n", command);
-   if (system2(command) != 0) {
-      exit(EXIT_FAILURE);
-   }
-   #else
-   char *argv[] = {"cp1-parse", (char *)fullpath, tmp, NULL};
-   pid_t pid;
-   int error = posix_spawn(&pid, files.parser_path, NULL, NULL, argv, environ);
-   if (error) {
-      fprintf(stderr, "%s: %s\n", files.parser_path, strerror(error));
-      exit(EXIT_FAILURE);
-   }
-   int status;
-   while (waitpid(pid, &status, 0) == -1) {
-      if (errno == EINTR) continue;
-      perror("cp1-parse");
-      exit(EXIT_FAILURE);
-   }
-   if (status != 0) exit(EXIT_FAILURE);
-   #endif
+   if (cp1_parse(fullpath, tmp) != 0) exit(EXIT_FAILURE);
    return tmp;
 }

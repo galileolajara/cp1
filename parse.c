@@ -6,6 +6,18 @@
 #include <unistd.h>
 #include <stdbool.h>
 
+// The Lemon grammar and the CP1-generated parser share these symbols.
+// CM1 also has a lexer scratch buffer named string_mem.
+#define string_mem cp1_string_mem
+#define crc32c cp1_parser_crc32c
+#ifdef CP1_NEW
+#include "out/parser2.h"
+#include "hashtable2.c"
+#else
+#include "out/parser.h"
+#include "hashtable.c"
+#endif
+
 struct _Tcp1_Ttoken_data_i32 {
    uint32_t row;
    uint32_t col;
@@ -160,3 +172,15 @@ int _Tcp1_Fchar_escape_value_1(char c) {
 #else
 #include "lex.c"
 #endif
+
+void cp1_clear_lexer(void) {
+   free(string_mem);
+   string_mem = NULL;
+   meta_is_js = 0;
+   meta_start = lex_part_1 = NULL;
+   meta_col = 0;
+   _Tcp1_Glast_row = _Tcp1_Glast_col = _Tcp1_Grow = _Tcp1_Gcol = 0;
+   _Tcp1_Gstring_buf = _Tcp1_Gtemplate_name_buf = NULL;
+   _Tcp1_Gstring_len = _Tcp1_Gtemplate_name_len = 0;
+   _Tcp1_Gtemplate_code_indention = _Tcp1_Gtemplate_code_line_c = 0;
+}
