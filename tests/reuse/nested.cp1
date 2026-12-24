@@ -1,0 +1,28 @@
+meta #outer {
+^  meta #inner {
+^     inner()'cint {
+^        return 17
+^     }
+^  }
+^  #inner{}
+#  if inner() == 17 {
+   require "late.cp1"
+   generated()'cint {
+      return late()
+   }
+#  }
+}
+#outer{}
+
+meta #after {
+#  if D-is("mode"#, "outer"#) {
+   after()'cint {
+      return 8
+   }
+#  }
+}
+#after{}
+
+main()'cint {
+   return (generated() + after()) - 50
+}

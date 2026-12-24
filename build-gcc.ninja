@@ -79,7 +79,7 @@ build out/parser2.o: c2 parser.c | out/parse2.cp1.c out/parser2.h meta/alloc.h
  flags = -DLIBCP1_ON_STDOUT=stdout_then_print_error
 build out/parse2.c.o: c2 parse2.c | out/export.h out/lex.c out/cp1_parse.c out/parser2.h crc32c.h
 build out/hashtable2.c.o: c2 hashtable2.c | crc32c.h
-build out/build-crc32c.h: crc32c out/compile2.cp1.c out/parse2.cp1.c compile2.c parse2.c parser.c parser.awk lex-re2c.c cp1-qjs.c meta/cm1.c out/cm1-new/embed.cp1.c | bin/crc32c
+build out/build-crc32c.h: crc32c out/compile2.cp1.c out/parse2.cp1.c compile2.c parse2.c parser.c parser.awk cp1_parse.y lex-re2c.c cp1-qjs.c meta/cm1.c out/cm1-new/embed.cp1.c | bin/crc32c
 # Recompile the CM1 frontend with the bootstrap compiler.
 build out/cm1/token.c: compile cm1/token.cp1 | bin/cp1-compile
 build out/cm1/token: ld2 out/cm1/token.c

@@ -5136,12 +5136,12 @@ static YYACTIONTYPE yy_reduce(
         break;
       case 35: /* meta_reflection ::= */
 #line 205 "cp1_parse.y"
-{ yymsp[1].minor.yy0.basic.id = 0; yymsp[1].minor.yy0.basic.id2 = 0; yymsp[1].minor.yy0.basic.id2 = 0; meta_is_js = 0; }
+{ yymsp[1].minor.yy0.basic.id = 0; yymsp[1].minor.yy0.basic.id2 = 0; yymsp[1].minor.yy0.basic.id3 = 0; meta_is_js = 0; }
 #line 5140 "out/cp1_parse.c"
         break;
       case 36: /* meta_reflection ::= SPACE_AT_NO_CACHE */
 #line 207 "cp1_parse.y"
-{ yymsp[0].minor.yy0.basic.id = 1; yymsp[0].minor.yy0.basic.id2 = 0; yymsp[0].minor.yy0.basic.id2 = 0; meta_is_js = 0; }
+{ yymsp[0].minor.yy0.basic.id = 1; yymsp[0].minor.yy0.basic.id2 = 0; yymsp[0].minor.yy0.basic.id3 = 0; meta_is_js = 0; }
 #line 5145 "out/cp1_parse.c"
         break;
       case 37: /* meta_reflection ::= SPACE_AT_JS */

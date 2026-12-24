@@ -49,6 +49,15 @@ Run `sh tests/meta.sh` after a Make build or `sh tests/meta.sh out/cp1-compile`
 after a Ninja build. The tests use a temporary installation with no helper
 executables.
 
+To test repeated calls, run `python3 tests/reuse.py` after Make or
+`python3 tests/reuse.py --self-hosted` after Ninja. The suite links a small
+test program against the compiler's object files and compares both parser
+caches with fresh runs. It also compiles and runs a single CP1 file with
+48 native `meta` blocks that reuse names with different types and signatures.
+Use Python 3.8 or newer and set `CC` to match your build. For example, after
+`ninja -f build-clang-debug.ninja`, run
+`CC='clang -fsanitize=address' python3 tests/reuse.py --self-hosted`.
+
 The optional `ninja -f build-clang.ninja out/cp1-compile-cm1` target uses the
 `cm1` command at build time to compile CP1 itself to bytecode. See
 [the native template build notes](meta/README.md) for bootstrap details.

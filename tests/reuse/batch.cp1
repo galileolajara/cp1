@@ -1,0 +1,11 @@
+meta #emit {
+^  dirty'bool
+#  if .dirty || D-is("residue"#, "yes"#) {
+#     O("unexpected state from previous template\n"#)
+#  }
+#  .dirty = true
+#  D("residue"#, "yes"#)
+$  result-${n}()'cint {
+$     return ${n}
+$  }
+}

@@ -202,9 +202,9 @@ decl_template_inst ::= HASH_ID(name) TEMPLATE_JSON(json).
    { _Tcp1_Fdecl_template_inst_2(name.basic.id, at); } */
 decl ::= decl_template_inst.
 meta_reflection(l) ::= .
-   { l.basic.id = 0; l.basic.id2 = 0; l.basic.id2 = 0; meta_is_js = 0; }
+   { l.basic.id = 0; l.basic.id2 = 0; l.basic.id3 = 0; meta_is_js = 0; }
 meta_reflection(l) ::= SPACE_AT_NO_CACHE.
-   { l.basic.id = 1; l.basic.id2 = 0; l.basic.id2 = 0; meta_is_js = 0; }
+   { l.basic.id = 1; l.basic.id2 = 0; l.basic.id3 = 0; meta_is_js = 0; }
 meta_reflection(l) ::= SPACE_AT_JS.
    { l.basic.id = 0; l.basic.id2 = 1; l.basic.id3 = 0; meta_is_js = 1; }
 meta_reflection(l) ::= SPACE_AT_JS SPACE_AT_NO_CACHE.

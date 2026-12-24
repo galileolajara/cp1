@@ -1,0 +1,32 @@
+meta #set-@N@ @no-cache {
+^  scratch'i32[3]
+^  helper(i'i32)'i32 {
+^     return i * 2
+^  }
+#  if (.scratch[2] != 0) || D-is("carry"#, "yes"#) {
+#     O("unexpected state in set-@N@\n"#)
+#  }
+#  .scratch[2] = helper(8)
+#  D("carry"#, "yes"#)
+#  D("suffix"#, "ok"#)
+#  if .scratch[2] == 16 {
+$  set-@N@-${suffix}()'cint {
+      return @N@
+$  }
+#  }
+}
+#set-@N@{}
+meta #check-@N@ @no-cache {
+^  scratch'bool
+^  helper()'i32 {
+^     return 123
+^  }
+#  if .scratch || (helper() != 123) || D-is("carry"#, "yes"#) {
+#     O("unexpected state in check-@N@\n"#)
+#  }
+#  .scratch = true
+   check-@N@()'cint {
+      return @N@ + 10
+   }
+}
+#check-@N@{}
