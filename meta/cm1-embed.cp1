@@ -1,0 +1,99 @@
+// Entry point for the CM1 compiler linked into CP1. The command-line
+// compiler also generates C bindings. Meta programs use fixed bindings.
+'c = 'libc
+'c1 = 'libcp1
+using 'cm1 {
+   builtin-type(name'char @const[], len'u32, kind'type-kind) {
+      type' = .type-v[.type-c++]
+      type.name = id-get(name, len)
+      type.kind = kind
+   }
+
+   meta-bind(index'u16, builtin'u32) @real-name(cp1_meta_bind)
+   meta-global(index'u32, size'u32) @real-name(cp1_meta_global)
+   meta-run(bytecode'ref, entry'u16) @real-name(cp1_meta_run)
+
+   compile-meta(path'char[]) @process @real-name(cp1_cm1_compile) {
+      if false { export() }
+      clear-memory()
+      // Match the C bindings in meta/cm1.c. All other functions run as bytecode.
+      id-get("_FO_2"#)
+      id-get("_FL_0"#)
+      id-get("_FR_2"#)
+      id-get("_FD_4"#)
+      id-get("_FD_is_4"#)
+      .cfg-func-list = .id-c
+
+      builtin-type("void"#, #void)
+      builtin-type("int8_t"#, #i8)
+      builtin-type("uint8_t"#, #u8)
+      builtin-type("int16_t"#, #i16)
+      builtin-type("uint16_t"#, #u16)
+      builtin-type("int32_t"#, #i32)
+      builtin-type("uint32_t"#, #u32)
+      builtin-type("int64_t"#, #i64)
+      builtin-type("uint64_t"#, #u64)
+      builtin-type("float"#, #f32)
+      builtin-type("double"#, #f64)
+      builtin-type("char"#, #char)
+      .typename-id-v[0] = id-get("bool"#)
+      .typename-type-v[0] = .type-v[2]
+      .typename-c = 1
+      .id-printf = id-get("printf"#)
+      .define-name-v[0] = "__CM1__"
+      .define-value-v[0] = "1"
+      .define-c = 1
+      .cm1-bytecode-wtr.ref = .cm1-bytecode.buf
+      parse(path)
+
+      loop i' = 0; .gvar-c; i++ {
+         g' = .gvar-v[i]
+         size' = g.array-size
+         if g.array-dim-c == 0 {
+            size = type-storage-size(g.type-final, g.stars-final, g.info)
+         }
+         meta-global(i, size)
+      }
+
+      // The VM reads offsets relative to the table immediately before the code.
+      start'rdr. = ?
+      start.ref = .cm1-bytecode.buf
+      start.pos -= .func-bc-idx * 4
+      entry' = -1
+      main-id' = id-get("main"#)
+      loop i' = 0; .func-c; i++ {
+         f' = .func-v[i]
+         name' = .func-name-v[i]
+         if !f.cm1 {
+            if name >= .cfg-func-list {
+               'c1.stdout{f.info ": Unsupported meta function '" name "'\n"}
+               'c.exit(#failure)
+            }
+            meta-bind(f.func-idx, 'u32(name))
+            continue
+         }
+         if f.code == null {
+            'c1.stdout{f.info ": Missing definition of '" name "'\n"}
+            'c.exit(#failure)
+         }
+         if name == main-id { entry = f.func-idx }
+         code'rdr. = ?
+         code.ref = f.code
+         start.p4[f.func-idx] = code.pos - start.pos
+      }
+      if entry == -1 {
+         'c1.stdout{path ": Missing meta entry point\n"}
+         'c.exit(#failure)
+      }
+      // The string pool already follows the bytecode buffer in CM1 memory.
+      strings'rdr. = ?
+      strings.ref = .cm1-bytecode.str
+      loop i' = 0; .expr-str-c; i++ {
+         expr' = .expr-str-v[i]
+         if expr.bytecode-offset != null {
+            expr.bytecode-offset[0] = (strings.pos - start.pos) + expr.str-offset
+         }
+      }
+      meta-run(start.ref, entry)
+   }
+}

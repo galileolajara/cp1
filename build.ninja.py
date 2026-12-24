@@ -1,70 +1,19 @@
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = clang "): continue
-    if line.startswith(" command = gcc "): continue
-    out.append(line)
-f = open("build-tcc.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
+from pathlib import Path
 
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = gcc "): continue
-    out.append(line)
-f = open("build-clang.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
-
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = gcc "): continue
-    if line.startswith(" command = clang "):
-        line = "$flags -fsanitize=address -ggdb".join(line.split("$flags"))
-    out.append(line)
-f = open("build-clang-debug.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
-
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = gcc "): continue
-    if line.startswith(" command = clang "):
-        line = "$flags -O3 -flto".join(line.split("$flags"))
-    out.append(line)
-f = open("build-clang-release.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
-
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = clang "): continue
-    out.append(line)
-f = open("build-gcc.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
-
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = clang "): continue
-    if line.startswith(" command = gcc "):
-        line = "$flags -fsanitize=address -ggdb".join(line.split("$flags"))
-    out.append(line)
-f = open("build-gcc-debug.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
-
-out = []
-for line in open("build-template.ninja", "r"):
-    if line.startswith(" command = tcc "): continue
-    if line.startswith(" command = clang "): continue
-    if line.startswith(" command = gcc "):
-        line = "$flags -O3 -flto".join(line.split("$flags"))
-    out.append(line)
-f = open("build-gcc-release.ninja", "wb")
-f.write("".join(out).encode("ascii"))
-f.close()
+template = Path("build-template.ninja").read_text().splitlines(keepends=True)
+compilers = ("tcc", "clang", "gcc")
+for cc in compilers:
+    variants = {"": ""}
+    if cc != "tcc":
+        variants.update({"-debug": " -fsanitize=address -ggdb", "-release": " -O3 -flto"})
+    for suffix, flags in variants.items():
+        out = []
+        for line in template:
+            if line.startswith(" command = "):
+                command = line.split()[2]
+                if command in compilers and command != cc:
+                    continue
+                if command == cc:
+                    line = line.replace("$flags", "$flags" + flags)
+            out.append(line.replace("@cc@", cc + flags))
+        Path(f"build-{cc}{suffix}.ninja").write_text("".join(out))

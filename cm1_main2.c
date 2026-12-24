@@ -1,8 +1,10 @@
+#include "meta/alloc.h"
 #ifdef CP1_NEW
 #include "out/compile2.cm1.c"
 #else
 #include "compile.cm1.c"
 #endif
+#include "meta/nested.h"
 
 int main(int argc, char** argv) {
    const char* bin = argv[0];

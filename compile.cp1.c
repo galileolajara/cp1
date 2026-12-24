@@ -957,6 +957,7 @@ int32_t _Tcp1_Gcvar_outputted_c;
 int32_t _Tcp1_Genum_outputted_c;
 int32_t _Tcp1_Gstruct_outputted_c;
 int32_t _Tcp1_Ggvar_outputted_c;
+bool _Tcp1_Gemit_cm1;
 int32_t _Tcp1_Ginclude_outputted_c;
 int32_t _Tcp1_Gfunc_body_outputted_c;
 int32_t _Tcp1_Gnest_id;
@@ -1070,6 +1071,7 @@ void _Tcp1_Tat_Fjscode_write_name_1(_Tcp1_Tat _Lat_idx_0);
 uint32_t _Tcp1_Fquickjs_hex_2(char* _Ldata_0, uint32_t _Lcode_crc32c_1);
 static inline void _Tlibcp1_Tfmt_Ff_reserve_Tu32_1_2(uint32_t _Lu_0, struct _Tlibcp1_Tfmt* _Lfmt_1, struct _Tlibcp1_Tfmt_Tf_u32* _Lf_2);
 static inline void _Tlibcp1_Tfmt_Tf_u32_Ff_2(struct _Tlibcp1_Tfmt_Tf_u32* _Lf_0, struct _Tlibcp1_Tfmt* _Lfmt_1);
+static inline void _Tcp1_Fjscode_char_1(char _Lval_0);
 void _Tcp1_Fjs_end_3(char* _Ljs_data_0, uint32_t _Ljs_data_len_1, bool _Lrequire_2);
 static inline void _Tlibcp1_Tfmt_Ff_reserve_Tu16_1_2(uint16_t _Lu_0, struct _Tlibcp1_Tfmt* _Lfmt_1, struct _Tlibcp1_Tfmt_Tf_u32* _Lf_2);
 void _Tcp1_Fmeta_end_3(char* _Ljs_data_0, uint32_t _Ljs_data_len_1, bool _Lrequire_2);
@@ -1475,12 +1477,6 @@ char* _Labs_path_51;
 uint16_t _Labs_path_len_52;
 char* _Lslash1_75;
 char* _Lslash2_76;
-struct _Tlibcp1_Tfmt_Tf_cstr _L_614 = {0};
-struct _Tlibcp1_Tfmt _L_615 = {0};
-struct _Tlibcp1_Tfmt_Tf_cstr _L_616 = {0};
-struct _Tlibcp1_Tfmt _L_617 = {0};
-struct _Tlibcp1_Tfmt_Tf_cstr _L_618 = {0};
-struct _Tlibcp1_Tfmt _L_619 = {0};
 #ifdef _WIN32
 if(true) {
 char* _Larg_2;
@@ -2348,12 +2344,13 @@ _Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_183, "   let file = std.open(tmp_path, \"wb\
 "   file.puts(cp1_out.join(\"\"))\n"
 "   file.close()\n"
 "   if (os.platform == \"win32\") os.remove(cp1_path)\n"
-"   os.rename(tmp_path, cp1_path)\n"
-"}\n", 172u, &_L_182);
+"   if (os.rename(tmp_path, cp1_path)) throw Error(\"Cannot write \" + cp1_path)\n"
+"}\n", 217u, &_L_182);
 _Tlibcp1_Tfmt_Ff_reserve_jscode_1(&_L_183);
 _Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_182, &_L_183);
 _Tlibcp1_Tfmt_Ff_jscode_1(&_L_183);
-_Tcp1_Fjs_end_3(_Tcp1_Gjscode_buf_data, _Tcp1_Gjscode_buf_len, (*_Lti_95)._Mrequire);
+_Tcp1_Fjscode_char_1('\0');
+_Tcp1_Fjs_end_3(_Tcp1_Gjscode_buf_data, _Tcp1_Gjscode_buf_len - 1, (*_Lti_95)._Mrequire);
 } else {
 struct _Tlibcp1_Tfmt_Tf_cstr _L_184 = {0};
 struct _Tlibcp1_Tfmt _L_185 = {0};
@@ -2375,12 +2372,12 @@ _Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_185, "is-64bit'bool\n"
 "'c = 'libc\n"
 "'c1 = 'libcp1\n"
 "'x = 'posix\n"
-"O(str'char @const[], len'u32) @no-decl\n"
-"D-is(key'char[], key-len'u8, val'char[], val-len'u8)'bool @no-decl\n"
-"L() @no-decl\n"
-"D(key'char[], key-len'u8, val'char[], val-len'u8) @no-decl\n"
-"R(str'char[], len'u32) @no-decl\n"
-"main() {\n", 284u, &_L_184);
+"O(str'char @const[], len'u32)\n"
+"D-is(key'char[], key-len'u8, val'char[], val-len'u8)'bool\n"
+"L()\n"
+"D(key'char[], key-len'u8, val'char[], val-len'u8)\n"
+"R(str'char[], len'u32)\n"
+"main() {\n", 239u, &_L_184);
 _Tlibcp1_Tfmt_Ff_reserve_jscode_1(&_L_185);
 _Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_184, &_L_185);
 _Tlibcp1_Tfmt_Ff_jscode_1(&_L_185);
@@ -4045,13 +4042,21 @@ continue_31:;
 _Li_604++;
 }
 break_31:;
+if(_Tcp1_Gemit_cm1) {
+struct _Tlibcp1_Tfmt_Tf_cstr _L_614 = {0};
+struct _Tlibcp1_Tfmt _L_615 = {0};
 _Tcp1_Foutput_1(&_L_615);
-_Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_615, "#include <stdint.h>\n", 20u, &_L_614);
+_Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_615, "#define true 1\n#define false 0\n#define NULL 0\n", 46u, &_L_614);
 _Tlibcp1_Tfmt_Ff_reserve_output_1(&_L_615);
 _Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_614, &_L_615);
 _Tlibcp1_Tfmt_Ff_output_1(&_L_615);
+} else {
+struct _Tlibcp1_Tfmt_Tf_cstr _L_616 = {0};
+struct _Tlibcp1_Tfmt _L_617 = {0};
+struct _Tlibcp1_Tfmt_Tf_cstr _L_618 = {0};
+struct _Tlibcp1_Tfmt _L_619 = {0};
 _Tcp1_Foutput_1(&_L_617);
-_Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_617, "#include <stdbool.h>\n", 21u, &_L_616);
+_Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_617, "#include <stdint.h>\n#include <stdbool.h>\n", 41u, &_L_616);
 _Tlibcp1_Tfmt_Ff_reserve_output_1(&_L_617);
 _Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_616, &_L_617);
 _Tlibcp1_Tfmt_Ff_output_1(&_L_617);
@@ -4060,6 +4065,7 @@ _Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_619, "#include <stddef.h>\n", 20u, &_L_618);
 _Tlibcp1_Tfmt_Ff_reserve_output_1(&_L_619);
 _Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_618, &_L_619);
 _Tlibcp1_Tfmt_Ff_output_1(&_L_619);
+}
 int32_t _Li_620;
 _Li_620 = ((int32_t)(0));
 for(int i = _Tcp1_Ginclude_outputted_c; i > 0; ) {
@@ -4815,10 +4821,26 @@ continue_45:;
 _Li_761++;
 }
 break_45:;
-_Tcp1_Fwrite_file_3(_Loutput_file_10, output_data, output_len);
+if(!_Tcp1_Fwrite_file_3(_Loutput_file_10, output_data, output_len)) {
+struct _Tlibcp1_Tfmt_Tf_cstr _L_809 = {0};
+struct _Tlibcp1_Tfmt_Tf_cstr _L_810 = {0};
+struct _Tlibcp1_Tfmt_Tf_char _L_811 = {0};
+struct _Tlibcp1_Tfmt _L_812 = {0};
+_Tlibcp1_Fstdout_1(&_L_812);
+_Tlibcp1_Tfmt_Ff_reserve_cstr_4(&_L_812, "Cannot write ", 13u, &_L_809);
+_Tlibcp1_Tfmt_Ff_reserve_arr_Tchar_1_2(_Loutput_file_10, &_L_812, &_L_810);
+_Tlibcp1_Tfmt_Ff_reserve_Tchar_1_2('\n', &_L_812, &_L_811);
+_Tlibcp1_Tfmt_Ff_reserve_stdout_1(&_L_812);
+_Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_809, &_L_812);
+_Tlibcp1_Tfmt_Tf_cstr_Ff_2(&_L_810, &_L_812);
+_Tlibcp1_Tfmt_Tf_char_Ff_2(&_L_811, &_L_812);
+_Tlibcp1_Tfmt_Ff_stdout_1(&_L_812);
+int32_t ret_2025_7 = 1;
+return ret_2025_7;
+}
 _Tcp1_Fdeps_close_0();
-int32_t ret_2027_4 = 0;
-return ret_2027_4;
+int32_t ret_2028_4 = 0;
+return ret_2028_4;
 }
 void stdout_then_print_error(char* _Lbuf_0, uint32_t _Llen_1) {
 write(((_Tposix_Tfd)(1)), _Lbuf_0, _Llen_1);
@@ -6748,6 +6770,10 @@ break_1:;
 (*_Lfmt_1)._Mlen += _Ldigits_4;
 }
 }
+static inline void _Tcp1_Fjscode_char_1(char _Lval_0) {
+_Tcp1_Fjscode_reserve_1(1);
+_Tcp1_Gjscode_buf_data[_Tcp1_Gjscode_buf_len++] = _Lval_0;
+}
 static inline void _Tlibcp1_Tfmt_Ff_reserve_Tu16_1_2(uint16_t _Lu_0, struct _Tlibcp1_Tfmt* _Lfmt_1, struct _Tlibcp1_Tfmt_Tf_u32* _Lf_2) {
 (*_Lfmt_1)._Mcap += 5;
 (*_Lf_2)._Mu32 = _Lu_0;
@@ -6808,8 +6834,8 @@ _Lnum_1 = ((uint32_t)(((uint32_t)(_Lf_idx_0))));
 _Ln3_2 = ((uint32_t)((_Lnum_1 >> 3)));
 _Ln17_3 = ((int32_t)((1 << (_Lnum_1 & 7))));
 if((_Tcp1_Gfunc_in_process[_Ln3_2] & _Ln17_3) != 0) {
-bool ret_2040_46 = true;
-return ret_2040_46;
+bool ret_2041_46 = true;
+return ret_2041_46;
 }
 _Tcp1_Gfunc_in_process[_Ln3_2] |= _Ln17_3;
 _Lf_4 = ((struct _Tcp1_Tdecl_func*)(_Tcp1_Tfunc_Fptr_1(_Lf_idx_0)));
@@ -6824,8 +6850,8 @@ _Lj_10 = ((int32_t)(0));
 for(int i = (*_Lf_4)._Mfarg_c; i > 0; ) {
 i --;
 if(!_Tcp1_Tdecl_var_data_Fprocess_5(&(*_Lf_4)._Mfarg_v[_Lj_10]._Mdecl, _Lf_file_7, (*_Lf_4)._Mfarg_v[_Lj_10]._Mrow, (*_Lf_4)._Mfarg_v[_Lj_10]._Mcol, _Lf_at_6)) {
-bool ret_2051_13 = false;
-return ret_2051_13;
+bool ret_2052_13 = false;
+return ret_2052_13;
 }
 continue_0:;
 _Lj_10++;
@@ -6835,8 +6861,8 @@ if((*_Lf_4)._Mdecl._Mtype != _Tcp1_Tat_Cnil) {
 struct _Tcp1_Tat_data* _Lat_11;
 (*_Lf_4)._Mdecl._Mtype = _Tcp1_Fat_validate_5((*_Lf_4)._Mdecl._Mtype, _Lf_at_6, _Lf_file_7, _Lf_row_8, _Lf_col_9);
 if((*_Lf_4)._Mdecl._Mtype == _Tcp1_Tat_Cnil) {
-bool ret_2057_13 = false;
-return ret_2057_13;
+bool ret_2058_13 = false;
+return ret_2058_13;
 }
 _Lat_11 = ((struct _Tcp1_Tat_data*)(_Tcp1_Tat_Fptr_1((*_Lf_4)._Mdecl._Mtype)));
 if((((*_Lat_11)._Mtype != _Tcp1_Tname_type_Cbasic) && ((*_Lat_11)._Mdecl._Mstructt == _Tcp1_Tstruct_Cnil))) {
@@ -6942,8 +6968,8 @@ memcpy(&_Lname_30[(_Lprefix_len_26 + 1)], _Lend_str_28, _Lend_len_29 + 1);
 }
 }
 _Tcp1_Gctx_func = _Lold_ctx_func_5;
-bool ret_2127_7 = true;
-return ret_2127_7;
+bool ret_2128_7 = true;
+return ret_2128_7;
 }
 bool _Tcp1_Tfunc_Fprocess_now_1(_Tcp1_Tfunc _Lf_idx_0) {
 struct _Tcp1_Tdecl_func* _Lf_1;
@@ -6967,8 +6993,8 @@ _Tcp1_Gctx_begin_col = (*_Ls_4)._Mbegin_col;
 _Tcp1_Gctx_end_row = (*_Ls_4)._Mend_row;
 _Tcp1_Gctx_end_col = (*_Ls_4)._Mend_col;
 if(!_Tcp1_Tstmt_Fprocess_1(_Ls_4)) {
-bool ret_2176_13 = false;
-return ret_2176_13;
+bool ret_2177_13 = false;
+return ret_2177_13;
 }
 _Ls_4 = (*_Ls_4)._Mstmt_next;
 continue_0:;
@@ -6977,8 +7003,8 @@ break_0:;
 if(((*_Lf_1)._Mflags & _Tcp1_Tfunc_flags_Cno_body) == _Tcp1_Tfunc_flags_C0) {
 _Tcp1_Gfunc_body_outputted_v[_Tcp1_Gfunc_body_outputted_c++] = _Lf_idx_0;
 }
-bool ret_2194_7 = true;
-return ret_2194_7;
+bool ret_2195_7 = true;
+return ret_2195_7;
 }
 static inline bool _Tcp1_Tlvar_Fprocess_1(_Tcp1_Tlvar _Ll_0) {
 struct _Tcp1_Tlvar_data* _Llvar_1;

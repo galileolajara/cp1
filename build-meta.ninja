@@ -1,0 +1,24 @@
+include build-qjs.ninja
+
+rule globals
+ command = awk -f meta/globals.awk $in > $out
+build out/globals.h: globals compile.cp1.c | meta/globals.awk
+
+# All generated files stay in CP1's out/. The linked CM1 tree is read-only.
+rule cm1-lemon
+ command = out/lemon -dout/cm1 -Tlempar.c $in
+rule cm1-parser
+ # CP1 already provides num.c and crc32c.
+ command = sed -e '/^#include "num.c"/d' -e '/^#include "crc32c.c"/d' $in > $out
+rule cm1-c
+ command = $cc $flags -Dstdout_then_print_error=cm1_print_error -Wno-incompatible-pointer-types -Wno-pointer-sign -c $in -o $out
+
+cm1_flags = -Icm1 -D_Tlibcp1_Tfmt_Ff_reserve_Tid_1_2=cm1_fmt_reserve_id -D_Tlibcp1_Gstdout_buf_len=cm1_stdout_len -D_Tlibcp1_Gstdout_buf_data=cm1_stdout_data
+build out/cm1/cm1_parse.c out/cm1/cm1_parse.h: cm1-lemon cm1/cm1_parse.y | out/lemon lempar.c
+build out/cm1/lex.c: re2c cm1/lex-re2c.c
+build out/cm1/parser.c: cm1-parser cm1/parse.c
+build out/cm1/parser.o: cm1-c out/cm1/parser.c | meta/export.h out/cm1/cm1_parse.c out/cm1/lex.c cm1/cm1_types/native/cm1_types.h
+ flags = -Imeta -Icm1/cm1_types/native
+build out/cm1/embed.o: cm1-c meta/embed.cp1.c | cm1/cm1_preprocess.c
+ flags = $cm1_flags
+build out/cm1/vm.o: c meta/cm1.c | cm1/cm1.h cm1/cm1.c

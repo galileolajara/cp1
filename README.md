@@ -3,11 +3,16 @@
 
 How to use?
 -
+Source builds need re2c and a [CM1 checkout](https://github.com/galileolajara/cm1)
+at `cm1/`. A symlink to an existing checkout works. The build only reads that
+directory. It does not require a prebuilt CM1 executable.
+
 ```
 git clone https://github.com/galileolajara/cp1
 cd cp1
 
-# On Windows, no need to build. Pre-built .exe are in the bin folder
+# If cm1/ is not already present, link your existing CM1 checkout.
+ln -s ../cm1 cm1
 
 # On Linux, macOS, or BSD, run one of the following:
 make -f Makefile-tcc # to build using TCC
@@ -32,6 +37,21 @@ ninja -f build-tcc.ninja # to build using TCC
 ninja -f build-clang.ninja # to build using Clang
 ninja -f build-gcc.ninja # to build using GCC
 ```
+## Embedded metaprograms
+
+`cp1-compile` runs native `meta` templates using CM1 and `meta ... @js`
+templates using QuickJS in the compiler process. Both engines are linked
+into the compiler. The separate `cp1-parse` executable still parses CP1
+source files. Generated templates and their results remain in `cp1-tmp/`.
+
+Run `sh tests/meta.sh` after a Make build or `sh tests/meta.sh out/cp1-compile`
+after a Ninja build. The tests use a temporary installation without any
+meta helper executables.
+
+The optional `ninja -f build-clang.ninja out/cp1-compile-cm1` target uses the
+`cm1` command at build time to compile CP1 itself to bytecode. See
+[the native template build notes](meta/README.md) for bootstrap details.
+
 Top 1 Feature: Easy-to-use yet powerful metaprogramming system
 -
 - Metaprogramming is just as easy as *string intepolation*. Uses QuickJS of Fabrice Bellard (who made TCC).

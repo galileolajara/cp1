@@ -623,8 +623,12 @@ static JSValue js_std_exit(JSContext *ctx, JSValueConst this_val,
     int status;
     if (JS_ToInt32(ctx, &status, argv[0]))
         status = -1;
+#ifdef CP1_EMBED
+    return JS_ThrowInternalError(ctx, "std.exit(%d) in a CP1 metaprogram", status);
+#else
     exit(status);
     return JS_UNDEFINED;
+#endif
 }
 
 static JSValue js_std_getenv(JSContext *ctx, JSValueConst this_val,

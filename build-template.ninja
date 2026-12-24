@@ -1,3 +1,5 @@
+cc = @cc@
+
 rule ld-lemon
  command = tcc -I. $in -o $out
  command = clang -I. $in -o $out
@@ -23,6 +25,8 @@ rule ld
  command = clang -Werror=format -Wno-incompatible-pointer-types -I. $in -o $out $flags
  command = gcc   -Werror=format -Wno-incompatible-pointer-types -I. $in -o $out $flags
 
+include build-meta.ninja
+
 rule crc32c
  command = bin/crc32c $in $out
 
@@ -41,34 +45,19 @@ build out/parse.cp1.c.o: c parse.cp1.c
 #build out/parse-redef.cp1.c.o: objredef out/parse.cp1.c.o | redefs
 # redefs = redefs
 build out/parse.c.o: c parse.c | export.h lex.c cp1_parse.c
-build out/main.c.o: c main.c | compile.cp1.c
+build out/main.c.o: c main.c | compile.cp1.c out/globals.h meta/alloc.h meta/nested.h build-crc32c.h
  flags = -DLIBCP1_ON_STDOUT=stdout_then_print_error
-build out/compile.c.o: c compile.c
+build out/compile.c.o: c compile.c | build-crc32c.h
 build bin/cp1-parse: ld out/parse.cp1.c.o out/parse.c.o out/hashtable.c.o | build-crc32c.h
-build bin/cp1-compile: ld out/main.c.o out/compile.c.o out/hashtable.c.o
+build bin/cp1-compile: ld out/main.c.o out/compile.c.o out/hashtable.c.o out/cm1/embed.o out/cm1/parser.o out/cm1/vm.o | qjs-objects
+ flags = $qjs_objects -lm -pthread
 # out/parse-redef.cp1.c.o out/parse.c.o
 #build bin/cp1-compile-redef-output: ld out/compile.cp1.c.o out/compile.c.o out/hashtable.c.o out/parse.cp1.c.o out/parse.c.o
 build bin/cp1-run: ld run.cp1.c
-build bin/cp1-meta: ld meta.cp1.c
 build bin/cp1-c: ld c_compile.c | out/c_parse.c out/c_parse.h out/c_lex.c out/c_token_name.h meta/runc-boot.c meta/runc-builtins.c meta/runc-exit.c meta/runc-header.h c_vm.c
  flags = -I meta
 build bin/crc32c: ld crc32c.c | crc32c.h
 build out/hashtable.c.o: c hashtable2.c
-
-rule cjs
- command = tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-04-26\" -o $out -c $in -Iqjs
- command = clang -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-04-26\" -Wno-implicit-const-int-float-conversion -o $out -c $in -Iqjs
- command = gcc   -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-04-26\" -Wno-implicit-const-int-float-conversion -o $out -c $in -Iqjs
-
-build bin/cp1-qjs: ld out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/libregexp.c.o out/dtoa.c.o out/libunicode.c.o
- flags = -lm
-build out/cp1-qjs.c.o: cjs cp1-qjs.c
-build out/quickjs.c.o: cjs qjs/quickjs.c
-build out/quickjs-libc.c.o: cjs qjs/quickjs-libc.c
-build out/cutils.c.o: cjs qjs/cutils.c
-build out/dtoa.c.o: cjs qjs/dtoa.c
-build out/libregexp.c.o: cjs qjs/libregexp.c
-build out/libunicode.c.o: cjs qjs/libunicode.c
 
 rule c2
  command = tcc $flags -w -DCP1_NEW -I. -c $in -o $out
@@ -92,22 +81,19 @@ build out/hash-table-size: ld2 hashtable2.c
  flags = -DCP1_GET_SIZE
 build out/hash-table-size.cp1: run out/hash-table-size
 
-build out/token.cp1.c: compile token.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
+build out/token.cp1.c: compile token.cp1 | bin/cp1-compile bin/cp1-parse
 build out/token: ld2 out/token.cp1.c
 build out/token.cp1: run out/token out/cp1_parse.h
-build out/run2.cp1.c: compile Cp1/run.cp1 Cp1/file.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
-build out/meta2.cp1.c: compile Cp1/run.cp1 Cp1/file.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
- flags = -D"type=meta"
-build out/parse2.cp1.c: compile Cp1/parse.cp1 Cp1/print-error.cp1 Cp1/preprocess.cp1 out/token.cp1 Cp1/break.cp1 Cp1/math.cp1 Cp1/bools.cp1 Cp1/str.cp1 Cp1/cvar.cp1 Cp1/unary.cp1 Cp1/ref.cp1 Cp1/cast.cp1 Cp1/index.cp1 Cp1/switch.cp1 Cp1/if.cp1 Cp1/loop.cp1 Cp1/compare.cp1 Cp1/bool.cp1 Cp1/char.cp1 Cp1/call.cp1 Cp1/null.cp1 Cp1/int.cp1 Cp1/size.cp1 Cp1/assign.cp1 Cp1/fvar.cp1 Cp1/soa.cp1 Cp1/gvar.cp1 Cp1/continue.cp1 Cp1/return.cp1 Cp1/space.cp1 Cp1/export.cp1 Cp1/rdr.cp1 Cp1/wtr.cp1 Cp1/var.cp1 Cp1/func.cp1 Cp1/lvar.cp1 Cp1/enum.cp1 Cp1/expr.cp1 Cp1/stmt.cp1 Cp1/common.cp1 Cp1/struct.cp1 Cp1/file.cp1 out/hash-table-size.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
-build out/compile2.cp1.c: compile Cp1/compile.cp1 Cp1/print-error.cp1 Cp1/meta.cp1 Cp1/common.cp1 Cp1/rdr.cp1 Cp1/wtr.cp1 Cp1/func.cp1 Cp1/struct.cp1 Cp1/enum.cp1 Cp1/expr.cp1 Cp1/stmt.cp1 Cp1/var.cp1 Cp1/assign.cp1 Cp1/compare.cp1 Cp1/bool.cp1 Cp1/char.cp1 Cp1/math.cp1 Cp1/unary.cp1 Cp1/ref.cp1 Cp1/cast.cp1 Cp1/lvar.cp1 Cp1/fvar.cp1 Cp1/soa.cp1 Cp1/gvar.cp1 Cp1/cvar.cp1 Cp1/bools.cp1 Cp1/call.cp1 Cp1/str.cp1 Cp1/int.cp1 Cp1/size.cp1 Cp1/null.cp1 Cp1/index.cp1 Cp1/if.cp1 Cp1/switch.cp1 Cp1/loop.cp1 Cp1/continue.cp1 Cp1/break.cp1 Cp1/return.cp1 Cp1/space.cp1 Cp1/export.cp1 out/hash-table-size.cp1 Cp1/file.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
-build out/export.cp1.c: compile export.cp1 | bin/cp1-compile bin/cp1-parse bin/cp1-meta bin/cp1-qjs
+build out/run2.cp1.c: compile Cp1/run.cp1 Cp1/file.cp1 | bin/cp1-compile bin/cp1-parse
+build out/parse2.cp1.c: compile Cp1/parse.cp1 Cp1/print-error.cp1 Cp1/preprocess.cp1 out/token.cp1 Cp1/break.cp1 Cp1/math.cp1 Cp1/bools.cp1 Cp1/str.cp1 Cp1/cvar.cp1 Cp1/unary.cp1 Cp1/ref.cp1 Cp1/cast.cp1 Cp1/index.cp1 Cp1/switch.cp1 Cp1/if.cp1 Cp1/loop.cp1 Cp1/compare.cp1 Cp1/bool.cp1 Cp1/char.cp1 Cp1/call.cp1 Cp1/null.cp1 Cp1/int.cp1 Cp1/size.cp1 Cp1/assign.cp1 Cp1/fvar.cp1 Cp1/soa.cp1 Cp1/gvar.cp1 Cp1/continue.cp1 Cp1/return.cp1 Cp1/space.cp1 Cp1/export.cp1 Cp1/rdr.cp1 Cp1/wtr.cp1 Cp1/var.cp1 Cp1/func.cp1 Cp1/lvar.cp1 Cp1/enum.cp1 Cp1/expr.cp1 Cp1/stmt.cp1 Cp1/common.cp1 Cp1/struct.cp1 Cp1/file.cp1 out/hash-table-size.cp1 | bin/cp1-compile bin/cp1-parse
+build out/compile2.cp1.c: compile Cp1/compile.cp1 Cp1/print-error.cp1 Cp1/meta.cp1 Cp1/common.cp1 Cp1/rdr.cp1 Cp1/wtr.cp1 Cp1/func.cp1 Cp1/struct.cp1 Cp1/enum.cp1 Cp1/expr.cp1 Cp1/stmt.cp1 Cp1/var.cp1 Cp1/assign.cp1 Cp1/compare.cp1 Cp1/bool.cp1 Cp1/char.cp1 Cp1/math.cp1 Cp1/unary.cp1 Cp1/ref.cp1 Cp1/cast.cp1 Cp1/lvar.cp1 Cp1/fvar.cp1 Cp1/soa.cp1 Cp1/gvar.cp1 Cp1/cvar.cp1 Cp1/bools.cp1 Cp1/call.cp1 Cp1/str.cp1 Cp1/int.cp1 Cp1/size.cp1 Cp1/null.cp1 Cp1/index.cp1 Cp1/if.cp1 Cp1/switch.cp1 Cp1/loop.cp1 Cp1/continue.cp1 Cp1/break.cp1 Cp1/return.cp1 Cp1/space.cp1 Cp1/export.cp1 out/hash-table-size.cp1 Cp1/file.cp1 | bin/cp1-compile bin/cp1-parse
+build out/export.cp1.c: compile export.cp1 | bin/cp1-compile bin/cp1-parse
 build out/export: ld2 out/export.cp1.c
 build out/export.h: run out/export out/parse2.cp1.c
 build out/lex.c: re2c lex-re2c.c
 build out/lemon: ld-lemon lemon.c
 build out/cp1_parse.c out/cp1_parse.h: lemon cp1_parse.y | out/lemon
 build out/cp1-run: ld2 out/run2.cp1.c
-build out/cp1-meta: ld2 out/meta2.cp1.c
 build out/cp1-c: cp bin/cp1-c
 build out/parse2.cp1.c.o: c2 out/parse2.cp1.c
  flags = -DLIBCP1_ON_STDOUT=stdout_then_print_error
@@ -115,12 +101,28 @@ build out/parse2.c.o: c2 parse2.c | out/export.h out/lex.c out/cp1_parse.c
 #build out/parse2-redef.cp1.c.o: objredef out/parse2.cp1.c.o | redefs2
 # redefs = redefs2
 build out/hashtable2.c.o: c2 hashtable2.c
-build out/build-crc32c.h: crc32c out/compile2.cp1.c out/parse2.cp1.c compile2.c parse2.c lex-re2c.c | bin/crc32c
-build out/main2.c.o: c2 main2.c | out/compile2.cp1.c out/build-crc32c.h
+build out/build-crc32c.h: crc32c out/compile2.cp1.c out/parse2.cp1.c compile2.c parse2.c lex-re2c.c cp1-qjs.c meta/cm1.c out/cm1-new/embed.cp1.c | bin/crc32c
+# Recompile the CM1 frontend with the bootstrap compiler.
+build out/cm1/token.c: compile cm1/token.cp1 | bin/cp1-compile bin/cp1-parse
+build out/cm1/token: ld2 out/cm1/token.c
+build out/cm1/tokens.cp1: run out/cm1/token out/cm1/cm1_parse.h
+build out/cm1/export.c: compile cm1/export.cp1 | bin/cp1-compile bin/cp1-parse
+build out/cm1/export: ld2 out/cm1/export.c
+build out/cm1-new/embed.cp1.c: compile meta/cm1-embed.cp1 cm1/cm1.cp1 cm1/expr.cp1 cm1/print-error.cp1 cm1/space.cp1 cm1/func.cp1 | out/cm1/tokens.cp1 bin/cp1-compile bin/cp1-parse
+ flags = -I out/cm1
+build out/cm1-new/export.h: run out/cm1/export out/cm1-new/embed.cp1.c
+build out/cm1-new/embed.o: cm1-c out/cm1-new/embed.cp1.c | cm1/cm1_preprocess.c
+ flags = $cm1_flags
+build out/cm1-new/parser.o: cm1-c out/cm1/parser.c | out/cm1-new/export.h out/cm1/cm1_parse.c out/cm1/lex.c cm1/cm1_types/native/cm1_types.h
+ flags = -Iout/cm1-new -Icm1/cm1_types/native
+
+build out/globals2.h: globals out/compile2.cp1.c | meta/globals.awk
+build out/main2.c.o: c2 main2.c | out/compile2.cp1.c out/build-crc32c.h out/globals2.h meta/alloc.h meta/nested.h
  flags = -DLIBCP1_ON_STDOUT=stdout_then_print_error
 build out/compile2.c.o: c2 compile2.c | out/build-crc32c.h
 build out/cp1-parse: ld2 out/parse2.cp1.c.o out/parse2.c.o out/hashtable.c.o
-build out/cp1-compile: ld2 out/main2.c.o out/compile2.c.o out/hashtable.c.o
+build out/cp1-compile: ld out/main2.c.o out/compile2.c.o out/hashtable.c.o out/cm1-new/embed.o out/cm1-new/parser.o out/cm1/vm.o | qjs-objects
+ flags = $qjs_objects -lm -pthread
 #build out/cp1-compile-redef-output | redefs2: ld2-redef out/compile2.cp1.c.o out/compile2.c.o out/hashtable.c.o out/parse2.cp1.c.o out/parse2.c.o
 
 rule cm1
@@ -129,5 +131,9 @@ rule cm1
 rule cp1-compile-cm1
  command = out/cp1-compile-cm1 $in -c $out
 build out/compile2.cm1.c out/cp1-compile.cm1: cm1 out/compile2.cp1.c compile2.cm1.cfg
-build out/cm1_main2.c.o: c2 cm1_main2.c | out/compile2.cm1.c
-build out/cp1-compile-cm1: ld2 out/cm1_main2.c.o out/compile2.c.o out/hashtable.c.o | out/cp1-parse
+build out/cm1_main2.c.o: c2 cm1_main2.c | out/compile2.cm1.c out/globals2.h meta/alloc.h meta/nested.h
+build out/cp1-compile-cm1: ld out/cm1_main2.c.o out/compile2.c.o out/hashtable.c.o out/cm1-new/embed.o out/cm1-new/parser.o out/cm1/vm.o | qjs-objects out/cp1-parse
+ flags = $qjs_objects -lm -pthread
+
+# The alternate bytecode-hosted compiler remains an explicit target.
+default out/cp1-compile out/cp1-parse out/cp1-run out/cp1-c

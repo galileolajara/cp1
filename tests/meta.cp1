@@ -1,0 +1,30 @@
+meta #native {
+^  second'bool
+#  if D-is("mode"#, "checked"#) {
+#     if .second { D("name"#, "two"#) } else { D("name"#, "one"#) }
+$  native-${name}()'cint {
+#     if .second {
+      return 2
+#     } else {
+      return 1
+#     }
+$ }
+#  }
+}
+#native{
+.second = true
+}
+#native{}
+meta #javascript @js {
+#  if (globalThis.used || D.mode !== "checked") throw Error("bad JS state")
+#  globalThis.used = true
+#  print("js", arg.name, os.getpid())
+   js-${arg.name}()'cint {
+      return ${arg.value}
+   }
+}
+#javascript{name:"three",value:3}
+#javascript{name:"four",value:4,cp1_no_cache:true}
+main()'cint {
+   return (native-one() + native-two() + js-three() + js-four()) - 10
+}

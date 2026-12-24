@@ -674,8 +674,8 @@ enum-outputted-v'enum[]
 struct-is-outputted'u8[]
 struct-outputted-c'i32
 struct-outputted-v'struct[]
-// current-dir:char[1024]
-// current-dir-len:u16
+// Set only for nested native template compilations.
+emit-cm1'bool
 include-dir'char[4096]
 include-dir-len'u16
 define-v'char[][]
@@ -1204,25 +1204,25 @@ main(arg-c'cint, arg-v'char[][])'cint @process {
                      '=    file.puts(cp1_out.join(""))
                      '=    file.close()
                      '=    if (os.platform == "win32") os.remove(cp1_path)
-                     '=    os.rename(tmp_path, cp1_path)
+                     '=    if (os.rename(tmp_path, cp1_path)) throw Error("Cannot write " + cp1_path)
                      '= }
                      }
-                     js-end(.jscode-buf-data, .jscode-buf-len, ti.require)
+                     // QuickJS needs a trailing zero outside the source length.
+                     jscode-char(''\0)
+                     js-end(.jscode-buf-data, .jscode-buf-len - 1, ti.require)
                   } else {
                      jscode{
-                     // '= require "LibCp1/codegen.cp1"
                      '= is-64bit'bool
                      '= no-cache'bool
                      '= 'c = 'libc
                      '= 'c1 = 'libcp1
                      '= 'x = 'posix
-                     '= O(str'char @const[], len'u32) @no-decl
-                     '= D-is(key'char[], key-len'u8, val'char[], val-len'u8)'bool @no-decl
-                     '= L() @no-decl
-                     '= D(key'char[], key-len'u8, val'char[], val-len'u8) @no-decl
-                     '= R(str'char[], len'u32) @no-decl
+                     '= O(str'char @const[], len'u32)
+                     '= D-is(key'char[], key-len'u8, val'char[], val-len'u8)'bool
+                     '= L()
+                     '= D(key'char[], key-len'u8, val'char[], val-len'u8)
+                     '= R(str'char[], len'u32)
                      '= main() {
-                     // '= 'c.printf("arg-v[1]: %s\n", arg-v[1])
                      }
                      "#if INTPTR_MAX == INT64_MAX"
                      jscode{
@@ -1778,15 +1778,14 @@ main(arg-c'cint, arg-v'char[][])'cint @process {
          }
       }
    }
-   // if .include-stdint {
-      output{"#include <stdint.h>\n"}
-   // }
-   // if .include-stdbool {
-      output{"#include <stdbool.h>\n"}
-   // }
-   // if .include-stddef {
+   if .emit-cm1 {
+      // CM1 knows the fixed-width types, size_t and bool intrinsically.
+      // Supply the remaining macros without opening external headers.
+      output{"#define true 1\n#define false 0\n#define NULL 0\n"}
+   } else {
+      output{"#include <stdint.h>\n#include <stdbool.h>\n"}
       output{"#include <stddef.h>\n"}
-   // }
+   }
    loop i' = 0; .include-outputted-c; i++ {
       inc' = .include-outputted-v[i]
       if inc.str()[0] == ''[ {
@@ -2021,8 +2020,10 @@ main(arg-c'cint, arg-v'char[][])'cint @process {
          output{"}\n"}
       }
    }
-   // .out = C.fopen(arg-v[arg-c - 1], "wb")
-   write-file(output-file, .output-data, .output-len)
+   if !write-file(output-file, .output-data, .output-len) {
+      'c1.stdout{"Cannot write " output-file ''\n}
+      return 1
+   }
    deps-close()
    return 0
 }

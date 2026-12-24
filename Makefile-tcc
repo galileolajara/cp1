@@ -1,55 +1,65 @@
-all: bin/cp1-parse bin/cp1-compile bin/cp1-run bin/cp1-qjs
+CC = tcc
+CFLAGS = $(flags) -I. -Wno-incompatible-pointer-types
+JSFLAGS = -D_GNU_SOURCE -DCP1_EMBED -DCONFIG_VERSION=\"2024-04-26\" -Wno-implicit-const-int-float-conversion -Iqjs
+CM1FLAGS = -Dstdout_then_print_error=cm1_print_error -Wno-pointer-sign
+JSOBJECTS = out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/dtoa.c.o out/libregexp.c.o out/libunicode.c.o
+CM1OBJECTS = out/cm1/embed.o out/cm1/parser.o out/cm1/vm.o
 
-out:
-	mkdir -p $@
+all: bin/cp1-parse bin/cp1-compile bin/cp1-run
 
-bin:
+out bin out/cm1:
 	mkdir -p $@
 
 out/parse.cp1.c.o: parse.cp1.c | out
-	tcc $(flags) -w -I. -c $^ -o $@
+	$(CC) $(CFLAGS) -DLIBCP1_ON_STDOUT=stdout_then_print_error -c $< -o $@
 
-out/parse.c.o: parse.c
-	tcc $(flags) -w -I. -c $^ -o $@
+out/parse.c.o: parse.c export.h lex.c cp1_parse.c | out
+	$(CC) $(CFLAGS) -c $< -o $@
 
-out/compile.cp1.c.o: compile.cp1.c | out
-	tcc $(flags) -w -I. -c $^ -o $@
+out/globals.h: compile.cp1.c meta/globals.awk | out
+	awk -f meta/globals.awk $< > $@
 
-out/compile.c.o: compile.c
-	tcc $(flags) -w -I. -c $^ -o $@
+out/main.c.o: main.c compile.cp1.c out/globals.h meta/alloc.h meta/nested.h build-crc32c.h | out
+	$(CC) $(CFLAGS) -DLIBCP1_ON_STDOUT=stdout_then_print_error -c $< -o $@
 
-out/hashtable.c.o: hashtable.c
-	tcc $(flags) -w -I. -c $^ -o $@
+out/compile.c.o: compile.c build-crc32c.h | out
+	$(CC) $(CFLAGS) -c $< -o $@
 
-out/cp1-qjs.c.o: cp1-qjs.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/hashtable.c.o: hashtable.c crc32c.h | out
+	$(CC) $(CFLAGS) -c $< -o $@
 
-out/quickjs.c.o: qjs/quickjs.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/cp1-qjs.c.o: cp1-qjs.c qjs/quickjs.h qjs/quickjs-libc.h | out
+	$(CC) $(CFLAGS) $(JSFLAGS) -c $< -o $@
 
-out/quickjs-libc.c.o: qjs/quickjs-libc.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/%.c.o: qjs/%.c qjs/quickjs.h qjs/quickjs-libc.h | out
+	$(CC) $(CFLAGS) $(JSFLAGS) -c $< -o $@
 
-out/cutils.c.o: qjs/cutils.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/lemon: lemon.c | out
+	$(CC) $(CFLAGS) $< -o $@
 
-out/dtoa.c.o: qjs/dtoa.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/cm1/cm1_parse.c: cm1/cm1_parse.y lempar.c out/lemon | out/cm1
+	out/lemon -dout/cm1 -Tlempar.c $<
 
-out/libregexp.c.o: qjs/libregexp.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/cm1/lex.c: cm1/lex-re2c.c | out/cm1
+	re2c --input-encoding utf8 --utf8 $< -o $@
 
-out/libunicode.c.o: qjs/libunicode.c
-	tcc -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -o $@ -c $^ -Iqjs
+out/cm1/parser.c: cm1/parse.c | out/cm1
+	sed -e '/^#include "num.c"/d' -e '/^#include "crc32c.c"/d' $< > $@
+
+out/cm1/parser.o: out/cm1/parser.c meta/export.h out/cm1/cm1_parse.c out/cm1/lex.c cm1/cm1_types/native/cm1_types.h
+	$(CC) -Imeta -Icm1/cm1_types/native $(CFLAGS) $(CM1FLAGS) -c $< -o $@
+
+out/cm1/embed.o: meta/embed.cp1.c cm1/cm1_preprocess.c | out/cm1
+	$(CC) $(CFLAGS) $(CM1FLAGS) -Icm1 -D_Tlibcp1_Gstdout_buf_len=cm1_stdout_len -D_Tlibcp1_Gstdout_buf_data=cm1_stdout_data -c $< -o $@
+
+out/cm1/vm.o: meta/cm1.c cm1/cm1.c cm1/cm1.h | out/cm1
+	$(CC) $(CFLAGS) -c $< -o $@
 
 bin/cp1-parse: out/parse.cp1.c.o out/parse.c.o out/hashtable.c.o | bin
-	tcc $(flags) -w -I. $^ -o $@
+	$(CC) $(CFLAGS) $^ -o $@
 
-bin/cp1-compile: out/compile.cp1.c.o out/compile.c.o out/hashtable.c.o | bin
-	tcc $(flags) -w -I. $^ -o $@
+bin/cp1-compile: out/main.c.o out/compile.c.o out/hashtable.c.o $(CM1OBJECTS) $(JSOBJECTS) | bin
+	$(CC) $(CFLAGS) $^ -o $@ -lm -pthread
 
 bin/cp1-run: run.cp1.c | bin
-	tcc $(flags) -w -I. $^ -o $@
-
-bin/cp1-qjs: out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/dtoa.c.o out/libregexp.c.o out/libunicode.c.o | bin
-	tcc $(flags) -w -I. $^ -o $@ -lm
+	$(CC) $(CFLAGS) $< -o $@

@@ -1,14 +1,13 @@
-rule c
- command = clang -D_GNU_SOURCE -DCONFIG_VERSION=\"2024-01-13\" -DCONFIG_BIGNUM -Wno-implicit-const-int-float-conversion -o $out -c $in -Iqjs
+# Shared QuickJS objects for the bootstrap and self-hosted compilers.
+rule cjs
+ command = $cc -D_GNU_SOURCE -DCP1_EMBED -DCONFIG_VERSION=\"2024-04-26\" -Wno-implicit-const-int-float-conversion -o $out -c $in -Iqjs
 
-rule ld
- command = clang $in -o $out -lm
-
-build bin/cp1-qjs: ld out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/libregexp.c.o out/libbf.c.o out/libunicode.c.o
-build out/cp1-qjs.c.o: c cp1-qjs.c
-build out/quickjs.c.o: c qjs/quickjs.c
-build out/quickjs-libc.c.o: c qjs/quickjs-libc.c
-build out/cutils.c.o: c qjs/cutils.c
-build out/libregexp.c.o: c qjs/libregexp.c
-build out/libbf.c.o: c qjs/libbf.c
-build out/libunicode.c.o: c qjs/libunicode.c
+qjs_objects = out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/libregexp.c.o out/dtoa.c.o out/libunicode.c.o
+build qjs-objects: phony out/cp1-qjs.c.o out/quickjs.c.o out/quickjs-libc.c.o out/cutils.c.o out/libregexp.c.o out/dtoa.c.o out/libunicode.c.o
+build out/cp1-qjs.c.o: cjs cp1-qjs.c | qjs/quickjs.h qjs/quickjs-libc.h
+build out/quickjs.c.o: cjs qjs/quickjs.c | qjs/quickjs.h
+build out/quickjs-libc.c.o: cjs qjs/quickjs-libc.c | qjs/quickjs.h qjs/quickjs-libc.h
+build out/cutils.c.o: cjs qjs/cutils.c
+build out/dtoa.c.o: cjs qjs/dtoa.c
+build out/libregexp.c.o: cjs qjs/libregexp.c
+build out/libunicode.c.o: cjs qjs/libunicode.c
